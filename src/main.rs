@@ -5,6 +5,8 @@ use core::arch::naked_asm;
 use core::fmt::{self, Write};
 use core::panic::PanicInfo;
 
+mod trap;
+
 #[unsafe(link_section = ".text.entry")]
 #[unsafe(no_mangle)]
 #[unsafe(naked)]
@@ -44,6 +46,7 @@ impl Write for Kout {
 #[unsafe(no_mangle)]
 extern "C" fn main() -> ! {
     let _ = writeln!(Kout, "i am working\n");
+    trap::init_traps();
     loop {
         riscv::asm::wfi();
     }
