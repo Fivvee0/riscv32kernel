@@ -1,0 +1,34 @@
+[env]
+TARGET = "riscv32imac-unknown-none-elf"
+KERNEL_NAME = "riscv32kernel"
+TARGET_DIR = "target/${TARGET}/release"
+KERNEL_ELF = "${TARGET_DIR}/${KERNEL_NAME}"
+KERNEL_BIN = "${TARGET_DIR}/${KERNEL_NAME}.bin"
+
+[tasks.default]
+alias = "build"
+
+[tasks.build]
+command = "cargo"
+args = ["build", "--release", "--target", "${TARGET}"]
+
+[tasks.objcopy]
+dependencies = ["build"]
+command = "rust-objcopy"
+args = ["--strip-all", "-O", "binary", "${KERNEL_ELF}", "${KERNEL_BIN}"]
+
+[tasks.run]
+dependencies = ["objcopy"]
+command = "qemu-system-riscv32"
+args = [
+    "-machine", "virt",
+    "-nographic",
+    "-bios", "default",
+    "-m", "128M",
+    "-smp", "1",
+    "-kernel", "${KERNEL_BIN}"
+]
+
+[tasks.clean]
+command = "cargo"
+args = ["clean"]
