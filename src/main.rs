@@ -2,9 +2,12 @@
 #![no_main]
 
 use core::arch::naked_asm;
-use core::fmt::{self, Write};
-use core::panic::PanicInfo;
 
+#[macro_use]
+mod console;
+mod dev;
+mod panic;
+mod timer;
 mod trap;
 
 #[unsafe(link_section = ".text.entry")]
@@ -32,29 +35,13 @@ extern "C" fn kmain() -> ! {
     )
 }
 
-struct Kout;
-
-impl Write for Kout {
-    fn write_str(&mut self, s: &str) -> fmt::Result {
-        for byte in s.bytes() {
-            sbi_rt::console_write_byte(byte);
-        }
-        Ok(())
-    }
-}
-
 #[unsafe(no_mangle)]
-extern "C" fn main() -> ! {
-    let _ = writeln!(Kout, "i am working\n");
+extern "C" fn main(hartid: usize, dtb_addr: usize) -> ! {
     trap::init_traps();
-    loop {
-        riscv::asm::wfi();
-    }
-}
-
-#[panic_handler]
-fn panic(info: &PanicInfo) -> ! {
-    let _ = writeln!(Kout, "\nKERNEL PANIC: {}", info);
+    println!("hartid {hartid}\ndtb_addr {dtb_addr:#x}");
+    dev::init_dev(dtb_addr);
+    println!("i am working\n");
+    timer::init_timer();
     loop {
         riscv::asm::wfi();
     }

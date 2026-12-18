@@ -85,11 +85,9 @@ extern "C" fn trap_entry() {
     )
 }
 
-use crate::Kout;
-use core::fmt::Write;
 use riscv::register::{
     scause::{self, Trap},
-    sepc, stval,
+    sepc, sstatus, stval,
     stvec::{self, Stvec, TrapMode},
 };
 use riscv::{
@@ -113,7 +111,11 @@ extern "C" fn handler_function(frame: &mut TrapFrame) {
         }
         Trap::Interrupt(code) => {
             let intr = Interrupt::from_number(code).expect("unknown interrupt");
-            let _ = writeln!(Kout, "\ninterrupt {:?}", intr);
+            if intr == Interrupt::SupervisorTimer {
+                println!("timer clicked");
+                crate::timer::set_next_timer();
+            }
+            println!("\ninterrupt {:?}", intr);
         }
     }
 }
@@ -124,5 +126,6 @@ pub fn init_traps() {
             trap_entry as *const () as usize,
             TrapMode::Direct,
         ));
+        sstatus::set_sie();
     }
 }

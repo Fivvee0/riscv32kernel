@@ -5,6 +5,7 @@ edition = "2024"
 
 [dependencies]
 bit_field = "0.10.4"
-bitflags = "2.13.2"
+fdt = "0.1.5"
 riscv = "0.16.1"
 sbi-rt = "0.0.4"
+spin = "0.12.3"
