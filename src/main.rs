@@ -2,11 +2,15 @@
 #![no_main]
 
 use core::arch::naked_asm;
+extern crate alloc;
 
 #[macro_use]
 mod console;
+mod allocator;
 mod dev;
+mod mmu;
 mod panic;
+mod pmm;
 mod timer;
 mod trap;
 
@@ -40,6 +44,10 @@ extern "C" fn main(hartid: usize, dtb_addr: usize) -> ! {
     trap::init_traps();
     println!("hartid {hartid}\ndtb_addr {dtb_addr:#x}");
     dev::init_dev(dtb_addr);
+    allocator::init_heap();
+    let root_pt = mmu::init_vmm();
+    let boxed = alloc::boxed::Box::new(10101);
+    println!("{}", boxed);
     println!("i am working\n");
     timer::init_timer();
     loop {
