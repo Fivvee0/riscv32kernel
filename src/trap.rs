@@ -109,14 +109,18 @@ extern "C" fn handler_function(frame: &mut TrapFrame) {
                 exc, epc, tval, frame
             );
         }
-        Trap::Interrupt(code) => {
-            let intr = Interrupt::from_number(code).expect("unknown interrupt");
-            if intr == Interrupt::SupervisorTimer {
+        Trap::Interrupt(code) => match Interrupt::from_number(code).expect("unknown interrupt") {
+            Interrupt::SupervisorExternal => {
+                println!("external interrupt")
+            }
+            Interrupt::SupervisorSoft => {
+                println!("soft interrupt")
+            }
+            Interrupt::SupervisorTimer => {
                 println!("timer clicked");
                 crate::timer::set_next_timer();
             }
-            println!("\ninterrupt {:?}", intr);
-        }
+        },
     }
 }
 

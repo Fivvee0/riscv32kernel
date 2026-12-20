@@ -107,7 +107,7 @@ impl PageTable {
         let vpn = virt_to_vpn(virt_addr);
 
         for level in (1..2).rev() {
-            let entry = &mut current_table.entries[vpn[level] as usize];
+            let entry = &mut current_table.entries[vpn[level]];
 
             if !entry.is_valid() {
                 let pt_phys = pmm::alloc_page().expect("OOM (probably)");
@@ -125,14 +125,14 @@ impl PageTable {
             current_table = unsafe { &mut *pt_virt };
         }
 
-        let leaf = &mut current_table.entries[vpn[0] as usize];
+        let leaf = &mut current_table.entries[vpn[0]];
 
         leaf.set(
             phys_to_ppn(phys_addr),
             flags | PteFlags::V | PteFlags::A | PteFlags::D,
         );
 
-        riscv::asm::sfence_vma(KERNEL_ASID, virt_addr as usize);
+        riscv::asm::sfence_vma(KERNEL_ASID, virt_addr);
     }
 
     pub fn unmap_page(&mut self, virt_addr: usize) {
@@ -146,7 +146,7 @@ impl PageTable {
         let vpn = virt_to_vpn(virt_addr);
 
         for level in (1..2).rev() {
-            let entry = &mut current_table.entries[vpn[level] as usize];
+            let entry = &mut current_table.entries[vpn[level]];
 
             if !entry.is_valid() {
                 return;
@@ -157,7 +157,7 @@ impl PageTable {
             current_table = unsafe { &mut *pt_virt };
         }
 
-        let leaf = &mut current_table.entries[vpn[0] as usize];
+        let leaf = &mut current_table.entries[vpn[0]];
 
         if !leaf.is_valid() {
             return;
@@ -165,7 +165,7 @@ impl PageTable {
 
         *leaf = PageTableEntry(0);
 
-        riscv::asm::sfence_vma(KERNEL_ASID, virt_addr as usize);
+        riscv::asm::sfence_vma(KERNEL_ASID, virt_addr);
     }
 
     pub fn protect_page(&mut self, virt_addr: usize, new_flags: PteFlags) {
@@ -183,7 +183,7 @@ impl PageTable {
         let vpn = virt_to_vpn(virt_addr);
 
         for level in (1..2).rev() {
-            let entry = &mut current_table.entries[vpn[level] as usize];
+            let entry = &mut current_table.entries[vpn[level]];
 
             assert!(entry.is_valid(), "can't change flags of unmapped page");
 
@@ -192,12 +192,12 @@ impl PageTable {
             current_table = unsafe { &mut *pt_virt };
         }
 
-        let leaf = &mut current_table.entries[vpn[0] as usize];
+        let leaf = &mut current_table.entries[vpn[0]];
         let ppn = leaf.ppn();
 
         leaf.set(ppn, new_flags | PteFlags::V | PteFlags::A | PteFlags::D);
 
-        riscv::asm::sfence_vma(KERNEL_ASID, virt_addr as usize);
+        riscv::asm::sfence_vma(KERNEL_ASID, virt_addr);
     }
 
     pub fn map_mmio(&mut self, phys_base: usize, size: usize) -> usize {

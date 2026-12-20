@@ -1,7 +1,7 @@
 use crate::mmu::PAGE_SIZE;
 use alloc::alloc::{Layout, alloc_zeroed, dealloc};
 
-const PAGE_LAYOUT: Layout = match Layout::from_size_align(PAGE_SIZE as usize, PAGE_SIZE as usize) {
+const PAGE_LAYOUT: Layout = match Layout::from_size_align(PAGE_SIZE, PAGE_SIZE) {
     Ok(layout) => layout,
     Err(_) => panic!("Invalid PAGE_LAYOUT"),
 };
