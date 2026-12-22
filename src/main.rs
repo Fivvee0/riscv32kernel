@@ -11,8 +11,12 @@ mod dev;
 mod mmu;
 mod panic;
 mod pmm;
+mod smp;
 mod timer;
 mod trap;
+
+use core::sync::atomic::AtomicUsize;
+pub static SHARED_SATP: AtomicUsize = AtomicUsize::new(0);
 
 #[unsafe(link_section = ".text.entry")]
 #[unsafe(no_mangle)]
@@ -41,15 +45,34 @@ extern "C" fn kmain() -> ! {
 
 #[unsafe(no_mangle)]
 extern "C" fn main(hartid: usize, dtb_addr: usize) -> ! {
+    // init trap as name suggests
     trap::init_traps();
+
     println!("hartid {hartid}\ndtb_addr {dtb_addr:#x}");
+
+    // check device tree blob
     dev::init_dev(dtb_addr);
+
+    // init vmm and heap
     allocator::init_heap();
     let root_pt = mmu::init_vmm();
+
+    // TODO: switch boot hartid stack(for safety) and make it (probably 4kb?) in linker
+    // TODO: implement IPI
+    // TODO: make use of thread pointer
+    // TODO: use plic
+
+    // init smp
+    dev::init_smp(dtb_addr, hartid);
+
+    // test heap
     let boxed = alloc::boxed::Box::new(10101);
     println!("{}", boxed);
-    println!("i am working\n");
+
+    // init timer
     timer::init_timer();
+
+    // nothing more to do
     loop {
         riscv::asm::wfi();
     }

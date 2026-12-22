@@ -24,8 +24,8 @@ args = [
     "-machine", "virt",
     "-nographic",
     "-bios", "default",
-    "-m", "128M",
-    "-smp", "1",
+    "-m", "512M",
+    "-smp", "4",
     "-kernel", "${KERNEL_BIN}"
 ]
 
