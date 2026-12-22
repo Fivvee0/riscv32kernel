@@ -12,6 +12,7 @@ mod mmu;
 mod panic;
 mod pmm;
 mod smp;
+mod thread;
 mod timer;
 mod trap;
 
@@ -80,11 +81,13 @@ extern "C" fn main(hartid: usize, dtb_addr: usize) -> ! {
         );
     }
     // TODO: implement IPI
-    // TODO: make use of thread pointer
     // TODO: use plic
 }
 
 extern "C" fn main_stage2(hartid: usize, dtb_addr: usize) -> ! {
+    // init threadptr
+    thread::init_thread(hartid);
+
     // init smp
     dev::init_smp(dtb_addr, hartid);
 

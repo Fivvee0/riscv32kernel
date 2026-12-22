@@ -1,4 +1,4 @@
-use crate::SHARED_SATP;
+use crate::{SHARED_SATP, thread, trap};
 use alloc::alloc::{Layout, alloc_zeroed};
 use core::arch::naked_asm;
 use core::sync::atomic::Ordering;
@@ -39,6 +39,8 @@ extern "C" fn hart_entry_rust(hart_id: usize) -> ! {
         register::satp::write(Satp::from_bits(satp_val));
     }
     asm::sfence_vma_all();
+    thread::init_thread(hart_id);
+    trap::init_traps();
     println!("hi from {hart_id} thread");
     loop {
         asm::wfi()
