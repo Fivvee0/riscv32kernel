@@ -125,13 +125,15 @@ extern "C" fn trap_entry() {
 
 use riscv::register::{
     scause::{self, Trap},
-    sepc, sstatus, stval,
+    sepc, stval,
     stvec::{self, Stvec, TrapMode},
 };
 use riscv::{
     ExceptionNumber, InterruptNumber,
-    interrupt::supervisor::{Exception, Interrupt},
+    interrupt::supervisor::{self, Exception, Interrupt},
 };
+
+use crate::ipi;
 
 #[unsafe(no_mangle)]
 extern "C" fn handler_function(frame: &mut TrapFrame) {
@@ -149,10 +151,10 @@ extern "C" fn handler_function(frame: &mut TrapFrame) {
         }
         Trap::Interrupt(code) => match Interrupt::from_number(code).expect("unknown interrupt") {
             Interrupt::SupervisorExternal => {
-                println!("external interrupt")
+                println!("external interrupt");
             }
             Interrupt::SupervisorSoft => {
-                println!("soft interrupt")
+                ipi::handle_ipi();
             }
             Interrupt::SupervisorTimer => {
                 println!("timer clicked");
@@ -168,6 +170,6 @@ pub fn init_traps() {
             trap_entry as *const () as usize,
             TrapMode::Direct,
         ));
-        sstatus::set_sie();
+        supervisor::enable();
     }
 }

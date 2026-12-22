@@ -1,19 +1,34 @@
 use core::arch::asm;
+use core::sync::atomic::AtomicUsize;
 
-use alloc::boxed::Box;
-
-// TODO: store more things?
-
+#[derive(Debug)]
 #[repr(align(64))]
-struct Thread {
+pub struct Thread {
     pub hart_id: usize,
+    pub ipi_flags: AtomicUsize,
 }
 
-pub fn init_thread(hart_id: usize) {
-    let thread = Box::new(Thread { hart_id });
-    let thread_ptr = Box::into_raw(thread) as usize;
+impl Thread {
+    pub fn new(hart_id: usize) -> Self {
+        Self {
+            hart_id,
+            ipi_flags: AtomicUsize::new(0),
+        }
+    }
+}
 
+pub fn init_thread(thread: &'static Thread) {
+    let thread_ptr = thread as *const Thread as usize;
     unsafe {
         asm!("mv tp, {}", in(reg) thread_ptr, options(nomem, nostack));
+    }
+}
+
+pub fn current() -> &'static Thread {
+    let ptr: usize;
+    unsafe {
+        asm!("mv {}, tp", out(reg) ptr, options(nomem, nostack, preserves_flags));
+        assert!(ptr != 0, "tp not initialized on this hart");
+        &*(ptr as *const Thread)
     }
 }

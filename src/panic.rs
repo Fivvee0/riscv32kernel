@@ -7,18 +7,22 @@ pub static PANICKED: AtomicBool = AtomicBool::new(false);
 
 #[panic_handler]
 fn panic(info: &PanicInfo) -> ! {
-    unsafe {
-        CONSOLE.force_unlock();
-    }
-    if PANICKED.load(Ordering::Relaxed) {
-        println!("\nDOUBLE KERNEL PANIC {}", info);
-        system_reset(Shutdown, SystemFailure);
+    riscv::interrupt::supervisor::disable();
+
+    if PANICKED.swap(true, Ordering::AcqRel) {
+        let _ = sbi_rt::hart_stop();
         loop {
             riscv::asm::wfi();
         }
     }
-    PANICKED.store(true, Ordering::Relaxed);
+
+    crate::ipi::send_ipi_all_others(crate::ipi::IpiFlags::PANIC);
+
+    unsafe {
+        CONSOLE.force_unlock();
+    }
     println!("\nKERNEL PANIC: {}", info);
+
     system_reset(Shutdown, SystemFailure);
     loop {
         riscv::asm::wfi();

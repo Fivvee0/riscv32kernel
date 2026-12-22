@@ -1,11 +1,15 @@
-use crate::{SHARED_SATP, thread, trap};
+use crate::{SHARED_SATP, ipi, thread, trap};
 use alloc::alloc::{Layout, alloc_zeroed};
+use alloc::vec::Vec;
 use core::arch::naked_asm;
 use core::sync::atomic::Ordering;
 use riscv::{
     asm,
     register::{self, satp::Satp},
 };
+use spin::Once;
+
+pub static ALL_CPUS: Once<Vec<&'static thread::Thread>> = Once::new();
 
 const STACK_SIZE: usize = 64 * 1024; // 64kb seems a good value
 const STACK_ALIGN: usize = 16; // mandatory by riscv abi
@@ -39,8 +43,18 @@ extern "C" fn hart_entry_rust(hart_id: usize) -> ! {
         register::satp::write(Satp::from_bits(satp_val));
     }
     asm::sfence_vma_all();
-    thread::init_thread(hart_id);
+
+    let my_thread = ALL_CPUS
+        .get()
+        .unwrap()
+        .iter()
+        .find(|t| t.hart_id == hart_id)
+        .expect("hart not in ALL_CPUS");
+    thread::init_thread(my_thread);
+
     trap::init_traps();
+    ipi::init_hart();
+
     println!("hi from {hart_id} thread");
     loop {
         asm::wfi()
