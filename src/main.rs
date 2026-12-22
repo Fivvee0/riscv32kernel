@@ -82,8 +82,6 @@ extern "C" fn main(hartid: usize, dtb_addr: usize) -> ! {
             options(noreturn) // we don't return after that
         );
     }
-    // TODO: use plic
-    // TODO: use uart16550
 }
 
 extern "C" fn main_stage2(hartid: usize, dtb_addr: usize) -> ! {
