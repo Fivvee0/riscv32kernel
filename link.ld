@@ -56,7 +56,7 @@ SECTIONS
     .bss : {
     . = ALIGN(16);
         __stack_bottom = .;
-        . += 64K;
+        . += 4K;
         __stack_top = .;
         *(.sbss .sbss.*)
         *(.bss .bss.*)
